@@ -1,0 +1,3 @@
+- [Vite proxy for API](vite-api-proxy.md) — web-ui Vite dev server needs proxy for /api to API server port
+- [Date serialization in routes](date-serialization.md) — Drizzle returns Date objects but Zod schemas may expect strings; serialize before .parse()
+- [Engine vendor path](engine-vendor-path.md) — last30days-skill cloned to artifacts/api-server/vendor/, no Python deps needed

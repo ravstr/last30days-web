@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: searches
+    description: Research search operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,155 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /searches:
+    post:
+      operationId: createSearch
+      tags: [searches]
+      summary: Start a new research search
+      description: Kicks off the last30days engine for a given topic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchInput"
+      responses:
+        "201":
+          description: Search created and queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Search"
+    get:
+      operationId: listSearches
+      tags: [searches]
+      summary: List all past searches
+      description: Returns search history ordered by most recent
+      responses:
+        "200":
+          description: List of searches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Search"
+
+  /searches/{id}:
+    get:
+      operationId: getSearch
+      tags: [searches]
+      summary: Get a search by ID
+      description: Returns the search result, polls for completion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Search result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Search"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteSearch
+      tags: [searches]
+      summary: Delete a search
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /searches/{id}/share:
+    post:
+      operationId: enableShare
+      tags: [searches]
+      summary: Enable or refresh the public share link for a search
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Share info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareInfo"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /share/{slug}:
+    get:
+      operationId: getSharedBrief
+      tags: [searches]
+      summary: Get a publicly shared brief by slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The shared search brief
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Search"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /searches/{id}/html:
+    get:
+      operationId: getSearchHtml
+      tags: [searches]
+      summary: Download the shareable HTML brief for a search
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Self-contained HTML file
+          content:
+            text/html:
+              schema:
+                type: string
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +185,58 @@ components:
       required:
         - status
 
+    SearchInput:
+      type: object
+      required:
+        - topic
+      properties:
+        topic:
+          type: string
+          minLength: 1
+          description: The topic to research
+
+    Search:
+      type: object
+      required:
+        - id
+        - topic
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        topic:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        resultMarkdown:
+          type: ["string", "null"]
+        shareSlug:
+          type: ["string", "null"]
+        shareEnabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+
+    ShareInfo:
+      type: object
+      required:
+        - shareSlug
+        - shareUrl
+      properties:
+        shareSlug:
+          type: string
+        shareUrl:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
