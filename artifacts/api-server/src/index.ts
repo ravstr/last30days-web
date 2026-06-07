@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { provisionEngine } from "./lib/engine";
 
 const rawPort = process.env["PORT"];
 
@@ -14,6 +15,15 @@ const port = Number(rawPort);
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
+
+// Provision engine at startup — clone skill repo if not already present
+provisionEngine()
+  .then(() => {
+    logger.info("Engine ready");
+  })
+  .catch((err) => {
+    logger.warn({ err }, "Engine provisioning failed; searches will be unavailable");
+  });
 
 app.listen(port, (err) => {
   if (err) {

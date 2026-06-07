@@ -2,21 +2,15 @@ import { Router, type IRouter } from "express";
 import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
+import { SKILL_DIR } from "../lib/engine";
 
 const router: IRouter = Router();
 
 function checkEngineReady(): { ready: boolean; reason?: string } {
-  const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"))
-    ? path.resolve(process.cwd(), "../..")
-    : process.cwd();
+  const scriptPath = path.join(SKILL_DIR, "last30days.py");
 
-  const vendorScript = path.resolve(
-    workspaceRoot,
-    "artifacts/api-server/vendor/last30days-skill/skills/last30days/scripts/last30days.py",
-  );
-
-  if (!fs.existsSync(vendorScript)) {
-    return { ready: false, reason: "Engine script not found at vendor path" };
+  if (!fs.existsSync(scriptPath)) {
+    return { ready: false, reason: "Engine script not found at vendor path; startup provisioning may still be in progress" };
   }
 
   try {
