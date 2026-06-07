@@ -2,7 +2,7 @@ import { useListSearches } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { Card } from "@/components/ui/card";
-import { Activity, Clock, Terminal, Search, ArrowRight } from "lucide-react";
+import { Activity, Clock, Terminal, Search, ArrowRight, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function History() {
@@ -25,7 +25,7 @@ export default function History() {
     return (
       <div className="flex flex-col items-center justify-center py-20 space-y-6 animate-in fade-in text-center">
         <div className="bg-muted p-4 rounded-full">
-          <History className="h-8 w-8 text-muted-foreground" />
+          <BookOpen className="h-8 w-8 text-muted-foreground" />
         </div>
         <div className="space-y-2">
           <h2 className="text-2xl font-bold font-mono">No Intel Yet</h2>

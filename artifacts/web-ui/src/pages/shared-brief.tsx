@@ -8,11 +8,9 @@ export default function SharedBrief() {
   const params = useParams();
   const slug = params.slug || "";
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: search, isLoading, isError } = useGetSharedBrief(slug, {
-    query: {
-      enabled: !!slug,
-      retry: false
-    }
+    query: { enabled: !!slug, retry: false } as any,
   });
 
   if (isLoading) {

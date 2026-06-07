@@ -12,17 +12,15 @@ export default function Result() {
   const id = parseInt(params.id || "0", 10);
   const { toast } = useToast();
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: search, isLoading, isError } = useGetSearch(id, {
     query: {
-      refetchInterval: (query) => {
-        // Stop polling if status is completed or failed
-        const status = query.state.data?.status;
-        if (status === 'completed' || status === 'failed') {
-          return false;
-        }
+      refetchInterval: (q: any) => {
+        const status: string | undefined = q?.state?.data?.status;
+        if (status === 'completed' || status === 'failed') return false;
         return 3000;
-      }
-    }
+      },
+    } as any,
   });
 
   const enableShare = useEnableShare();
