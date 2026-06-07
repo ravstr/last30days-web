@@ -97,13 +97,15 @@ export async function provisionEngine(): Promise<void> {
   logger.info("Engine provisioning complete");
 }
 
+const DEFAULT_SOURCES = "reddit,hackernews,polymarket,github";
+
 /** Run the Python engine and capture its output for a given emit mode. */
-function runEmit(topic: string, emit: "md" | "html"): Promise<string> {
+function runEmit(topic: string, emit: "md" | "html", sources?: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const args = [
       path.join(SKILL_DIR, "last30days.py"),
       `--emit=${emit}`,
-      "--search=reddit,hackernews,polymarket,github",
+      `--search=${sources ?? DEFAULT_SOURCES}`,
       "--auto-resolve",
       "--quick",
       topic,
@@ -139,8 +141,8 @@ function runEmit(topic: string, emit: "md" | "html"): Promise<string> {
   });
 }
 
-export async function runEngine(searchId: number, topic: string): Promise<void> {
-  logger.info({ searchId, topic }, "Starting engine run");
+export async function runEngine(searchId: number, topic: string, sources?: string): Promise<void> {
+  logger.info({ searchId, topic, sources }, "Starting engine run");
 
   await db
     .update(searchesTable)
@@ -151,8 +153,8 @@ export async function runEngine(searchId: number, topic: string): Promise<void> 
     // Run both emits in parallel — md (in-app display) and html (download brief).
     // Previously sequential (~2× wall-clock); now concurrent (~1× wall-clock).
     const [rawMarkdown, htmlResult] = await Promise.all([
-      runEmit(topic, "md"),
-      runEmit(topic, "html").catch((htmlErr) => {
+      runEmit(topic, "md", sources),
+      runEmit(topic, "html", sources).catch((htmlErr) => {
         logger.warn({ searchId, htmlErr }, "HTML emit failed; html brief will be unavailable");
         return null;
       }),

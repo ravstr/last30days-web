@@ -194,6 +194,9 @@ components:
           type: string
           minLength: 1
           description: The topic to research
+        sources:
+          type: string
+          description: "Comma-separated source list (e.g. 'reddit' or 'reddit,hackernews,polymarket,github'). Defaults to all sources."
 
     Search:
       type: object

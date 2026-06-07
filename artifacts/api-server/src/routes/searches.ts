@@ -49,7 +49,7 @@ router.post("/searches", async (req, res): Promise<void> => {
     .returning();
 
   // Fire and forget — engine runs async
-  runEngine(search.id, search.topic).catch((err) => {
+  runEngine(search.id, search.topic, parsed.data.sources).catch((err) => {
     req.log.error({ err, searchId: search.id }, "Engine run failed");
   });
 

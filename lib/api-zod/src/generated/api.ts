@@ -25,7 +25,8 @@ export const HealthCheckResponse = zod.object({
 
 
 export const CreateSearchBody = zod.object({
-  "topic": zod.string().min(1).describe('The topic to research')
+  "topic": zod.string().min(1).describe('The topic to research'),
+  "sources": zod.string().optional().describe('Comma-separated source list (e.g. "reddit" or "reddit,hackernews,polymarket,github"). Defaults to all sources.')
 })
 
 

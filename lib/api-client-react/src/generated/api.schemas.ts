@@ -15,6 +15,11 @@ export interface SearchInput {
      * @minLength 1
      */
   topic: string;
+  /**
+     * Comma-separated source list (e.g. 'reddit' or 'reddit,hackernews,polymarket,github').
+     * Defaults to all sources.
+     */
+  sources?: string;
 }
 
 export type SearchStatus = typeof SearchStatus[keyof typeof SearchStatus];
