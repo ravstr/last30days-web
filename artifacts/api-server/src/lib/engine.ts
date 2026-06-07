@@ -5,6 +5,49 @@ import { db, searchesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
 
+/**
+ * Strip LLM-internal sections from the engine's raw markdown output so the
+ * result is a clean, human-readable brief.
+ *
+ * The last30days skill wraps evidence clusters in HTML comment blocks meant
+ * for a reasoning model to synthesise.  We strip the comment markers (keeping
+ * the content inside) and remove sections addressed solely to LLMs.
+ */
+export function preprocessMarkdown(raw: string): string {
+  let md = raw;
+
+  // Remove the DEGRADED RUN WARNING block entirely (LLM-addressed content)
+  md = md.replace(
+    /<!-- USER-VISIBLE BANNER:.*?-->\n[\s\S]*?<!-- END USER-VISIBLE BANNER -->\n?/g,
+    "",
+  );
+
+  // Strip comment markers around evidence clusters but KEEP the content
+  md = md.replace(/<!-- EVIDENCE FOR SYNTHESIS:[\s\S]*?-->\n?/g, "");
+  md = md.replace(/<!-- END EVIDENCE FOR SYNTHESIS -->\n?/g, "");
+
+  // Strip comment markers around pass-through footer but KEEP the content
+  md = md.replace(/<!-- PASS-THROUGH FOOTER:[\s\S]*?-->\n?/g, "");
+  md = md.replace(/<!-- END PASS-THROUGH FOOTER -->\n?/g, "");
+
+  // Remove the Pre-Research Status section (debug/LLM guidance, not user value)
+  md = md.replace(
+    /## Pre-Research Status\n[\s\S]*?(?=\n## |\n---\n# END|\n<!-- (?:PASS-THROUGH|END)|$)/g,
+    "",
+  );
+
+  // Drop everything from "# END OF last30days CANONICAL OUTPUT" onwards
+  md = md.replace(/\n---\n# END OF last30days CANONICAL OUTPUT[\s\S]*$/g, "");
+
+  // Remove any remaining bare HTML comments
+  md = md.replace(/<!--[\s\S]*?-->\n?/g, "");
+
+  // Collapse runs of 3+ blank lines
+  md = md.replace(/\n{3,}/g, "\n\n");
+
+  return md.trim();
+}
+
 const REPO_URL = "https://github.com/mvanhorn/last30days-skill.git";
 
 const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"))
@@ -61,6 +104,7 @@ function runEmit(topic: string, emit: "md" | "html"): Promise<string> {
       path.join(SKILL_DIR, "last30days.py"),
       `--emit=${emit}`,
       "--search=reddit,hackernews,polymarket,github",
+      "--auto-resolve",
       "--quick",
       topic,
     ];
@@ -104,8 +148,9 @@ export async function runEngine(searchId: number, topic: string): Promise<void> 
     .where(eq(searchesTable.id, searchId));
 
   try {
-    // Run md emit first (used for in-app display)
-    const resultMarkdown = await runEmit(topic, "md");
+    // Run md emit first (used for in-app display); strip LLM-internal sections
+    const rawMarkdown = await runEmit(topic, "md");
+    const resultMarkdown = preprocessMarkdown(rawMarkdown);
 
     // Run html emit to get the engine's native HTML brief
     let resultHtml: string | null = null;
