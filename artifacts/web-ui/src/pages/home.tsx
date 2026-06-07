@@ -40,7 +40,7 @@ export default function Home() {
             Synthesize the internet.
           </h1>
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-            Parallel research across Reddit, HN, GitHub, and more. A grounded brief on any topic from the last 30 days.
+            Parallel research across Reddit, LinkedIn, HN, GitHub, Polymarket and more. A grounded brief on any topic from the last 30 days.
           </p>
         </div>
 

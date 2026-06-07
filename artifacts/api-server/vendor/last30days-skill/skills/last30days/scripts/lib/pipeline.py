@@ -64,7 +64,7 @@ SEARCH_ALIAS = {
     "xquik": "xquik",
 }
 
-MAX_SOURCE_FETCHES: dict[str, int] = {"x": 2}
+MAX_SOURCE_FETCHES: dict[str, int] = {"x": 2, "linkedin": 1}
 
 MOCK_AVAILABLE_SOURCES = [
     "reddit",
