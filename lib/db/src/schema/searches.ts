@@ -5,8 +5,9 @@ import { z } from "zod/v4";
 export const searchesTable = pgTable("searches", {
   id: serial("id").primaryKey(),
   topic: text("topic").notNull(),
-  status: text("status").notNull().default("pending"), // pending | running | completed | failed
+  status: text("status").notNull().default("pending"),
   resultMarkdown: text("result_markdown"),
+  resultHtml: text("result_html"),
   shareSlug: text("share_slug"),
   shareEnabled: boolean("share_enabled").notNull().default(false),
   engineLogs: text("engine_logs"),

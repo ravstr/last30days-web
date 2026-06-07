@@ -3,6 +3,7 @@ import path from "path";
 import { db, searchesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
+import { buildHtmlBrief } from "./brief";
 
 const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"))
   ? path.resolve(process.cwd(), "../..")
@@ -60,11 +61,13 @@ export async function runEngine(searchId: number, topic: string): Promise<void> 
       logger.info({ searchId, code, stdoutLen: stdout.length }, "Engine process exited");
 
       if (code === 0 && stdout.length > 0) {
+        const resultHtml = buildHtmlBrief(topic, stdout);
         await db
           .update(searchesTable)
           .set({
             status: "completed",
             resultMarkdown: stdout,
+            resultHtml,
             engineLogs: stderr.slice(0, 10000),
             completedAt: new Date(),
           })
