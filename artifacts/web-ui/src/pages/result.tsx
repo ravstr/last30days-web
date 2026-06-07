@@ -1,22 +1,34 @@
 import { useParams } from "wouter";
-import { useGetSearch, useEnableShare, SearchStatus } from "@workspace/api-client-react";
+import { useGetSearch, useEnableShare } from "@workspace/api-client-react";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
+import { ErrorBoundary } from "@/components/error-boundary";
 import { Button } from "@/components/ui/button";
 import { Download, Share2, Activity, AlertTriangle, ArrowLeft, Terminal } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}
+
 export default function Result() {
   const params = useParams();
   const id = parseInt(params.id || "0", 10);
   const { toast } = useToast();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: search, isLoading, isError } = useGetSearch(id, {
     query: {
-      refetchInterval: (q: any) => {
-        const status: string | undefined = q?.state?.data?.status;
+      enabled: id > 0,
+      refetchInterval: (query: any) => {
+        const status = query?.state?.data?.status;
         if (status === 'completed' || status === 'failed') return false;
         return 3000;
       },
@@ -47,7 +59,7 @@ export default function Result() {
 
   if (isLoading) {
     return (
-      <div className="space-y-8 animate-in fade-in">
+      <div className="space-y-8">
         <div className="space-y-4">
           <Skeleton className="h-8 w-16" />
           <Skeleton className="h-12 w-3/4" />
@@ -83,7 +95,7 @@ export default function Result() {
   const isFailed = search.status === "failed";
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-500 pb-20">
+    <div className="space-y-10 pb-20">
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 border-b border-border/50 pb-8">
         <div className="space-y-4">
           <Link href="/history" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" data-testid="link-back-history">
@@ -161,7 +173,16 @@ export default function Result() {
             </p>
           </div>
         ) : search.resultMarkdown ? (
-          <MarkdownRenderer content={search.resultMarkdown} />
+          <ErrorBoundary fallback={
+            <div className="text-muted-foreground text-sm italic p-4 border border-border rounded">
+              Unable to render formatted content. 
+              <a href={`/api/searches/${id}/html`} className="ml-2 underline text-primary" target="_blank" rel="noreferrer">
+                Download HTML instead
+              </a>
+            </div>
+          }>
+            <MarkdownRenderer content={decodeHtmlEntities(search.resultMarkdown)} />
+          </ErrorBoundary>
         ) : (
           <div className="flex justify-center items-center h-full text-muted-foreground italic">
             No brief content available.
