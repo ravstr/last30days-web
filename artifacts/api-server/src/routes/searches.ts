@@ -176,12 +176,21 @@ router.get("/searches/:id/html", async (req, res): Promise<void> => {
     .from(searchesTable)
     .where(eq(searchesTable.id, id));
 
-  if (!search || !search.resultMarkdown) {
-    res.status(404).json({ error: "Search result not found" });
+  if (!search || search.status !== "completed") {
+    res.status(404).json({ error: "Search result not found or not yet completed" });
     return;
   }
 
-  const html = buildHtmlBrief(search.topic, search.resultMarkdown);
+  // Prefer engine-native HTML (--emit=html); fall back to markdown render if unavailable
+  let html: string;
+  if (search.resultHtml) {
+    html = search.resultHtml;
+  } else if (search.resultMarkdown) {
+    html = buildHtmlBrief(search.topic, search.resultMarkdown);
+  } else {
+    res.status(404).json({ error: "No HTML output available for this search" });
+    return;
+  }
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader(
