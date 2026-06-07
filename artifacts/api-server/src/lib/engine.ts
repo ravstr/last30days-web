@@ -148,17 +148,18 @@ export async function runEngine(searchId: number, topic: string): Promise<void> 
     .where(eq(searchesTable.id, searchId));
 
   try {
-    // Run md emit first (used for in-app display); strip LLM-internal sections
-    const rawMarkdown = await runEmit(topic, "md");
-    const resultMarkdown = preprocessMarkdown(rawMarkdown);
+    // Run both emits in parallel — md (in-app display) and html (download brief).
+    // Previously sequential (~2× wall-clock); now concurrent (~1× wall-clock).
+    const [rawMarkdown, htmlResult] = await Promise.all([
+      runEmit(topic, "md"),
+      runEmit(topic, "html").catch((htmlErr) => {
+        logger.warn({ searchId, htmlErr }, "HTML emit failed; html brief will be unavailable");
+        return null;
+      }),
+    ]);
 
-    // Run html emit to get the engine's native HTML brief
-    let resultHtml: string | null = null;
-    try {
-      resultHtml = await runEmit(topic, "html");
-    } catch (htmlErr) {
-      logger.warn({ searchId, htmlErr }, "HTML emit failed; html brief will be unavailable");
-    }
+    const resultMarkdown = preprocessMarkdown(rawMarkdown);
+    const resultHtml = htmlResult;
 
     await db
       .update(searchesTable)
