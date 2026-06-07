@@ -1,17 +1,14 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Search as SearchIcon, ArrowRight, Activity, Clock } from "lucide-react";
+import { Search as SearchIcon, ArrowRight, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { useCreateSearch, useListSearches } from "@workspace/api-client-react";
-import { formatDistanceToNow } from "date-fns";
+import { useCreateSearch } from "@workspace/api-client-react";
 
 export default function Home() {
   const [topic, setTopic] = useState("");
   const [, setLocation] = useLocation();
   const createSearch = useCreateSearch();
-  const { data: searches, isLoading } = useListSearches();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,8 +23,6 @@ export default function Home() {
       }
     );
   };
-
-  const recentSearches = searches?.slice(0, 5) || [];
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center max-w-3xl mx-auto w-full space-y-16 py-12">
@@ -57,8 +52,8 @@ export default function Home() {
               autoFocus
             />
             <div className="pr-2">
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 size="lg"
                 disabled={!topic.trim() || createSearch.isPending}
                 className="h-12 md:h-14 px-6 md:px-8 font-semibold text-primary-foreground tracking-wide transition-all"
@@ -77,39 +72,6 @@ export default function Home() {
           </div>
         </form>
       </div>
-
-      {recentSearches.length > 0 && (
-        <div className="w-full max-w-2xl animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200 fill-mode-both">
-          <div className="flex items-center gap-2 mb-4 text-sm font-medium text-muted-foreground uppercase tracking-widest px-2">
-            <Clock className="h-4 w-4" />
-            <span>Recent Intel</span>
-          </div>
-          <div className="grid gap-3">
-            {recentSearches.map((search) => (
-              <Card 
-                key={search.id} 
-                className="p-4 flex items-center justify-between hover:border-primary/50 cursor-pointer transition-colors bg-card/50 hover:bg-card"
-                onClick={() => setLocation(`/results/${search.id}`)}
-                data-testid={`card-recent-search-${search.id}`}
-              >
-                <div className="font-mono text-sm md:text-base font-medium truncate pr-4">
-                  {search.topic}
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs text-muted-foreground hidden sm:inline-block">
-                    {formatDistanceToNow(new Date(search.createdAt), { addSuffix: true })}
-                  </span>
-                  <div className={`h-2 w-2 rounded-full ${
-                    search.status === 'completed' ? 'bg-primary' : 
-                    search.status === 'failed' ? 'bg-destructive' : 
-                    'bg-yellow-500 animate-pulse'
-                  }`} />
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
