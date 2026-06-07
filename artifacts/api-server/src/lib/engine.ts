@@ -97,7 +97,7 @@ export async function provisionEngine(): Promise<void> {
   logger.info("Engine provisioning complete");
 }
 
-const DEFAULT_SOURCES = "reddit,hackernews,polymarket,github";
+const DEFAULT_SOURCES = "reddit,hackernews,polymarket,github,linkedin";
 
 /** Run the Python engine and capture its output for a given emit mode. */
 function runEmit(topic: string, emit: "md" | "html", sources?: string): Promise<string> {
